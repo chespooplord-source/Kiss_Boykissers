@@ -1,14 +1,15 @@
 
 using UnityEngine;
+using UnityEngine.AI;
 
 [RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(NavMeshAgent))]
 public class BoykisserAI : MonoBehaviour
 {
     [Header("Player")]
     public Transform player;
 
-    [Header("Visual")]
-    public Transform visual;
+    [Header("Rotation")]
     public Vector3 rotationOffset;
     public float rotationSpeed = 10f;
 
@@ -22,54 +23,56 @@ public class BoykisserAI : MonoBehaviour
     public float wanderRadius = 8f;
     public float wanderWaitTime = 3f;
 
-    [Header("Physics")]
-    public float pushDistance = 1.3f;
-    public float pushSpeed = 2.5f;
-
     private Rigidbody rb;
-    private CharacterController playerController;
+    private NavMeshAgent agent;
 
     private Vector3 targetPosition;
     private float wanderTimer;
+    private float fixedY;
     private bool chasing;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        agent = GetComponent<NavMeshAgent>();
 
-        rb.isKinematic = false;
-        rb.useGravity = true;
-        rb.mass = 5f;
+        // NavMesh управляет маршрутом и перемещением.
+        // Rigidbody остаётся для движущегося Collider.
+        rb.isKinematic = true;
+        rb.useGravity = false;
+        rb.interpolation = RigidbodyInterpolation.None;
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
 
-        rb.constraints =
-            RigidbodyConstraints.FreezeRotation;
+        agent.updatePosition = false;
+        agent.updateRotation = false;
+        agent.updateUpAxis = false;
 
-        rb.interpolation =
-            RigidbodyInterpolation.Interpolate;
-
-        rb.collisionDetectionMode =
-            CollisionDetectionMode.ContinuousDynamic;
+        agent.speed = wanderSpeed;
+        agent.acceleration = 12f;
+        agent.angularSpeed = 360f;
+        agent.autoBraking = true;
+        agent.stoppingDistance = 1.5f;
+        agent.baseOffset = 0f;
     }
 
     void Start()
     {
+        fixedY = transform.position.y;
+
+        if (agent.isOnNavMesh)
+            agent.nextPosition = transform.position;
+
+        IgnorePlayerCollision();
         PickNewWanderPoint();
     }
 
-    void FixedUpdate()
+    void Update()
     {
-        if (player == null)
-        {
-            StopHorizontalMovement();
+        if (player == null || !agent.isOnNavMesh)
             return;
-        }
-
-        if (playerController == null)
-            playerController =
-                player.GetComponent<CharacterController>();
 
         float distance = Vector3.Distance(
-            rb.position,
+            transform.position,
             player.position
         );
 
@@ -81,27 +84,45 @@ public class BoykisserAI : MonoBehaviour
 
         if (chasing)
         {
-            MoveTowards(player.position, chaseSpeed);
+            agent.speed = chaseSpeed;
+            agent.SetDestination(player.position);
         }
         else
         {
             Wander();
         }
 
-        PushPlayer();
+        RotateTowardsMovement();
+    }
+
+    void LateUpdate()
+    {
+        if (!agent.isOnNavMesh)
+            return;
+
+        // Синхронизируем NavMesh и физическое тело.
+        Vector3 position = agent.nextPosition;
+        position.y = fixedY;
+
+        transform.position = position;
+        rb.position = position;
+        agent.nextPosition = position;
     }
 
     void Wander()
     {
-        wanderTimer -= Time.fixedDeltaTime;
+        agent.speed = wanderSpeed;
+        wanderTimer -= Time.deltaTime;
 
-        if (Vector3.Distance(rb.position, targetPosition) < 0.7f ||
-            wanderTimer <= 0f)
+        if (!agent.pathPending &&
+            (!agent.hasPath ||
+             agent.remainingDistance < 0.7f ||
+             wanderTimer <= 0f))
         {
             PickNewWanderPoint();
         }
 
-        MoveTowards(targetPosition, wanderSpeed);
+        agent.SetDestination(targetPosition);
     }
 
     void PickNewWanderPoint()
@@ -109,78 +130,76 @@ public class BoykisserAI : MonoBehaviour
         Vector2 random =
             Random.insideUnitCircle * wanderRadius;
 
-        targetPosition = new Vector3(
-            rb.position.x + random.x,
-            rb.position.y,
-            rb.position.z + random.y
-        );
+        Vector3 randomPoint = transform.position +
+            new Vector3(random.x, 0f, random.y);
+
+        if (NavMesh.SamplePosition(
+            randomPoint,
+            out NavMeshHit hit,
+            wanderRadius,
+            NavMesh.AllAreas))
+        {
+            targetPosition = hit.position;
+        }
+        else
+        {
+            targetPosition = transform.position;
+        }
 
         wanderTimer = wanderWaitTime;
     }
 
-
-    void MoveTowards(Vector3 target, float speed)
+    void RotateTowardsMovement()
     {
-        Vector3 direction = target - rb.position;
+        Vector3 direction = agent.desiredVelocity;
         direction.y = 0f;
 
-        if (direction.sqrMagnitude < 0.04f)
-        {
-            StopHorizontalMovement();
+        if (direction.sqrMagnitude < 0.01f)
             return;
-        }
 
-        direction.Normalize();
-
-        // Движение с сохранением гравитации
-        rb.linearVelocity = new Vector3(
-            direction.x * speed,
-            rb.linearVelocity.y,
-            direction.z * speed
-        );
-
-        // Поворачиваем ВСЁ тело бойкиссера
         Quaternion targetRotation =
-            Quaternion.LookRotation(direction) *
+            Quaternion.LookRotation(direction.normalized) *
             Quaternion.Euler(rotationOffset);
 
-        rb.MoveRotation(
-            Quaternion.RotateTowards(
-                rb.rotation,
-                targetRotation,
-                rotationSpeed * 100f * Time.fixedDeltaTime
-            )
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            targetRotation,
+            rotationSpeed * Time.deltaTime
         );
     }
 
-
-    void StopHorizontalMovement()
+    void IgnorePlayerCollision()
     {
-        rb.linearVelocity = new Vector3(
-            0f,
-            rb.linearVelocity.y,
-            0f
-        );
-    }
+        if (player == null)
+            return;
 
-    void PushPlayer()
-    {
+        CharacterController playerController =
+            player.GetComponent<CharacterController>();
+
+        if (playerController == null)
+            playerController =
+                player.GetComponentInChildren<CharacterController>();
+
+        if (playerController == null)
+            playerController =
+                player.GetComponentInParent<CharacterController>();
+
         if (playerController == null)
             return;
 
-        Vector3 direction = player.position - rb.position;
-        direction.y = 0f;
+        Collider[] enemyColliders =
+            GetComponentsInChildren<Collider>();
 
-        if (direction.magnitude > pushDistance)
-            return;
+        foreach (Collider enemyCollider in enemyColliders)
+        {
+            if (enemyCollider == null || enemyCollider.isTrigger)
+                continue;
 
-        if (direction.sqrMagnitude < 0.001f)
-            return;
-
-        direction.Normalize();
-
-        playerController.Move(
-            direction * pushSpeed * Time.fixedDeltaTime
-        );
+            Physics.IgnoreCollision(
+                enemyCollider,
+                playerController,
+                true
+            );
+        }
     }
 }

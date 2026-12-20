@@ -1,6 +1,8 @@
 
 using UnityEngine;
 using System;
+using System.Collections;
+using TMPro;
 
 public class HeartShooter : MonoBehaviour
 {
@@ -10,11 +12,28 @@ public class HeartShooter : MonoBehaviour
     public Transform handTransform;
     public Transform cameraRecoilPivot;
     public GameObject heartPrefab;
+    public AudioSource audioSource;
+    public AudioClip shootSound;
 
     [Header("Shooting")]
     public float fireRate = 0.25f;
     public float projectileSpeed = 30f;
     public float maxDistance = 100f;
+
+    [Header("Ammo")]
+    public int magazineSize = 12;
+    public float reloadTime = 1.5f;
+    public TMP_Text ammoText;
+
+    [Header("Reload Sound")]
+    public AudioClip reloadSound;
+    [Range(0f, 1f)]
+    public float reloadVolume = 0.8f;
+
+    private int currentAmmo;
+    private bool isReloading = false;
+
+    public bool IsReloading => isReloading;
 
     [Header("Heart Rotation")]
     public Vector3 heartRotationOffset = Vector3.zero;
@@ -49,18 +68,46 @@ public class HeartShooter : MonoBehaviour
     {
         playerRoot = transform.root;
 
+        magazineSize = Mathf.Max(1, magazineSize);
+        currentAmmo = magazineSize;
+
         if (cameraRecoilPivot != null)
             cameraStartRotation = cameraRecoilPivot.localRotation;
 
         if (handTransform != null)
             handStartPosition = handTransform.localPosition;
+
+        UpdateAmmoUI();
     }
 
     void Update()
     {
+        // Если оружие выключено, оно не обрабатывает ввод.
+        if (!gameObject.activeInHierarchy)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            if (!isReloading && currentAmmo < magazineSize)
+            {
+                StartCoroutine(Reload());
+            }
+        }
+
         if (Input.GetMouseButton(0) && Time.time >= nextFireTime)
         {
-            Shoot();
+            if (!isReloading)
+            {
+                if (currentAmmo > 0)
+                {
+                    Shoot();
+                }
+                else
+                {
+                    handVelocity += handKickAmount;
+                }
+            }
+
             nextFireTime = Time.time + fireRate;
         }
 
@@ -75,7 +122,6 @@ public class HeartShooter : MonoBehaviour
             heartPrefab == null)
             return;
 
-        // Луч из центра камеры
         Ray ray = playerCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
         );
@@ -83,7 +129,6 @@ public class HeartShooter : MonoBehaviour
         Vector3 targetPoint =
             ray.origin + ray.direction * maxDistance;
 
-        // Ищем попадание, игнорируя самого игрока
         RaycastHit[] hits = Physics.RaycastAll(
             ray,
             maxDistance,
@@ -103,7 +148,6 @@ public class HeartShooter : MonoBehaviour
             break;
         }
 
-        // Направление от точки выстрела к цели
         Vector3 direction =
             (targetPoint - muzzlePoint.position).normalized;
 
@@ -132,8 +176,53 @@ public class HeartShooter : MonoBehaviour
             );
         }
 
+        currentAmmo--;
+        UpdateAmmoUI();
+
+        if (audioSource != null && shootSound != null)
+        {
+            audioSource.PlayOneShot(shootSound);
+        }
+
         cameraVelocity.x -= cameraKickAmount;
         handVelocity += handKickAmount;
+    }
+
+    IEnumerator Reload()
+    {
+        isReloading = true;
+        UpdateAmmoUI();
+
+        if (reloadSound != null)
+        {
+            AudioSource.PlayClipAtPoint(
+                reloadSound,
+                transform.position,
+                reloadVolume
+            );
+        }
+
+        yield return new WaitForSeconds(reloadTime);
+
+        currentAmmo = magazineSize;
+        isReloading = false;
+
+        UpdateAmmoUI();
+    }
+
+    void UpdateAmmoUI()
+    {
+        if (ammoText == null)
+            return;
+
+        if (isReloading)
+        {
+            ammoText.text = "Перезагрузка...";
+        }
+        else
+        {
+            ammoText.text = currentAmmo + " / " + magazineSize;
+        }
     }
 
     void UpdateCameraRecoil()

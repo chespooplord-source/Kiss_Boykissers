@@ -31,6 +31,76 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7285279049879342353}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8795985727769636684
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 792139331718259619}
+  - component: {fileID: 5774989114352581635}
+  - component: {fileID: 8558857137637091341}
+  m_Layer: 0
+  m_Name: Attack Trigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &792139331718259619
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8795985727769636684}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.7, y: 2.78, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7285279049879342353}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &5774989114352581635
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8795985727769636684}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.6
+  m_Height: 4
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8558857137637091341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8795985727769636684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f073fdae7e2f9a4d9750198d279af75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoykisserAttackTrigger
+  damage: 1
+  attackInterval: 1
 --- !u!1001 &7102242373129349882
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -41,27 +111,27 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.56866
+      value: 0.5794784
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.56866
+      value: 0.5794784
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.56866
+      value: 0.5794784
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 7.598154
+      value: 7.5977
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.13300002
+      value: -0.155
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.040083
+      value: -1.0288
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       propertyPath: m_LocalRotation.w
@@ -165,6 +235,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7126305546076494977}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 792139331718259619}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2177adb486737b74db1d840bb10a1d78, type: 3}
       insertIndex: -1
@@ -221,7 +294,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7949225110300727211}
   serializedVersion: 5
-  m_Mass: 10
+  m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -235,10 +308,10 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 1
-  m_Interpolate: 1
-  m_Constraints: 0
+  m_Interpolate: 0
+  m_Constraints: 80
   m_CollisionDetection: 0
 --- !u!114 &1449891196421284138
 MonoBehaviour:
@@ -253,6 +326,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoykisserHealth
   maxHealth: 5
+  deathSound: {fileID: 8300000, guid: 689874fa6f320dc4696f68deec7cf057, type: 3}
+  deathVolume: 0.1
+  dissolveDuration: 0.2
+  damageMaterial: {fileID: 2100000, guid: 78ce8e868ef5a644dadd4273932896fe, type: 2}
+  fadeToDamage: 0.12
+  damageHoldTime: 0.08
+  fadeBack: 0.3
 --- !u!195 &8659721118707073827
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -263,11 +343,11 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.5
-  m_Speed: 3.5
-  m_Acceleration: 8
+  m_Speed: 20
+  m_Acceleration: 20
   avoidancePriority: 50
-  m_AngularSpeed: 120
-  m_StoppingDistance: 0
+  m_AngularSpeed: 760
+  m_StoppingDistance: 1.5
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
@@ -288,14 +368,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoykisserAI
   player: {fileID: 0}
-  visual: {fileID: 0}
   rotationOffset: {x: 0, y: 90, z: 0}
   rotationSpeed: 12
-  detectionRadius: 16
-  loseRadius: 25
-  wanderSpeed: 3
-  chaseSpeed: 8
-  wanderRadius: 8
+  detectionRadius: 12
+  loseRadius: 17
+  wanderSpeed: 4
+  chaseSpeed: 10
+  wanderRadius: 30
   wanderWaitTime: 2.5
-  pushDistance: 1.3
-  pushSpeed: 2.5

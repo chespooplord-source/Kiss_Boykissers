@@ -10,6 +10,11 @@ public class HeartProjectile : MonoBehaviour
     [Header("Damage")]
     public int damage = 1;
 
+    [Header("Hit Sound")]
+    public AudioClip hitSound;
+    [Range(0f, 1f)]
+    public float hitVolume = 0.8f;
+
     private Rigidbody rb;
     private bool hasHit = false;
 
@@ -68,25 +73,32 @@ public class HeartProjectile : MonoBehaviour
 
         hasHit = true;
 
-        // Ищем врага на объекте или его родителях
         BoykisserHealth enemy =
             other.GetComponentInParent<BoykisserHealth>();
 
         if (enemy != null)
         {
-            Debug.Log(
-     "❤️ Сердечко попало в " + enemy.name +
-     ". Урон: " + damage
- );
+            Debug.Log("❤️ Сердечко попало в бойкиссера!");
 
             enemy.TakeDamage(damage);
-        }
-        else
-        {
-            Debug.Log(
-                "Сердечко столкнулось с объектом: " +
-                other.name + ". Это не враг."
-            );
+
+            // Создаём отдельный звук, который не исчезнет
+            // вместе с сердечком
+            if (hitSound != null)
+            {
+                GameObject soundObject = new GameObject("Hit Sound");
+
+                AudioSource source = soundObject.AddComponent<AudioSource>();
+
+                source.clip = hitSound;
+                source.volume = hitVolume;
+                source.spatialBlend = 0f;
+                source.playOnAwake = false;
+
+                source.Play();
+
+                Destroy(soundObject, hitSound.length);
+            }
         }
 
         Destroy(gameObject);

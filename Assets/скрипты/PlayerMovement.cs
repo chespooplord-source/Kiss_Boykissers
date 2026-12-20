@@ -13,6 +13,15 @@ public class PlayerMovement : MonoBehaviour
     public Transform playerCamera;
     public float mouseSensitivity = 200f;
 
+    [Header("Camera Zoom")]
+    public float normalFOV = 60f;
+    public float zoomFOV = 40f;
+    public float zoomSpeed = 8f;
+
+    [Header("Sounds")]
+    public AudioSource runAudioSource;
+    public AudioSource jumpAudioSource;
+
     private CharacterController controller;
     private Vector3 velocity;
     private float xRotation = 0f;
@@ -20,9 +29,19 @@ public class PlayerMovement : MonoBehaviour
     private float jumpBuffer = 0f;
     private float jumpBufferTime = 0.15f;
 
+    private Camera cameraComponent;
+
     void Start()
     {
         controller = GetComponent<CharacterController>();
+
+        if (playerCamera != null)
+        {
+            cameraComponent = playerCamera.GetComponent<Camera>();
+
+            if (cameraComponent != null)
+                normalFOV = cameraComponent.fieldOfView;
+        }
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -32,6 +51,7 @@ public class PlayerMovement : MonoBehaviour
     {
         Move();
         Look();
+        UpdateCameraZoom();
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -48,7 +68,6 @@ public class PlayerMovement : MonoBehaviour
 
     void Move()
     {
-        // Мгновенное движение
         float x = Input.GetAxisRaw("Horizontal");
         float z = Input.GetAxisRaw("Vertical");
 
@@ -78,6 +97,14 @@ public class PlayerMovement : MonoBehaviour
         {
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
             jumpBuffer = 0f;
+
+            // Звук прыжка
+            if (jumpAudioSource != null)
+            {
+                jumpAudioSource.PlayOneShot(
+                    jumpAudioSource.clip
+                );
+            }
         }
 
         // Гравитация
@@ -88,6 +115,22 @@ public class PlayerMovement : MonoBehaviour
         finalMove.y = velocity.y;
 
         controller.Move(finalMove * Time.deltaTime);
+
+        // Звук бега
+        bool isMoving = move.sqrMagnitude > 0.01f;
+        bool shouldPlayRunSound = grounded && isMoving;
+
+        if (runAudioSource != null)
+        {
+            if (shouldPlayRunSound && !runAudioSource.isPlaying)
+            {
+                runAudioSource.Play();
+            }
+            else if (!shouldPlayRunSound && runAudioSource.isPlaying)
+            {
+                runAudioSource.Stop();
+            }
+        }
     }
 
     void Look()
@@ -110,5 +153,21 @@ public class PlayerMovement : MonoBehaviour
             Quaternion.Euler(xRotation, 0f, 0f);
 
         transform.Rotate(Vector3.up * mouseX);
+    }
+
+    void UpdateCameraZoom()
+    {
+        if (cameraComponent == null)
+            return;
+
+        float targetFOV = Input.GetMouseButton(1)
+            ? zoomFOV
+            : normalFOV;
+
+        cameraComponent.fieldOfView = Mathf.Lerp(
+            cameraComponent.fieldOfView,
+            targetFOV,
+            zoomSpeed * Time.deltaTime
+        );
     }
 }
